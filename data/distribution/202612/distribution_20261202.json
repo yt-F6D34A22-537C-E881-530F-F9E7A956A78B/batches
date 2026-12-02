@@ -14,57 +14,141 @@
     },
     "scanned": 4290,
     "counts": {
-      "detected": 4
+      "detected": 11
     }
   },
   "data": {
+    "1770": {
+      "open": 2177,
+      "close": 2103,
+      "bodyPct": 3.3992,
+      "dropPct": -0.24,
+      "volRatio": 1.7799,
+      "turnover": 20609400,
+      "highPrice": 2400,
+      "highGapPct": -12.1667,
+      "risePct": 18.0521,
+      "highDate": "20260928"
+    },
+    "1866": {
+      "open": 1340,
+      "close": 1300,
+      "bodyPct": 2.9851,
+      "dropPct": -2.91,
+      "volRatio": 1.7498,
+      "turnover": 40690000,
+      "highPrice": 1344,
+      "highGapPct": -0.372,
+      "risePct": 35.8948,
+      "highDate": "20261201"
+    },
+    "1899": {
+      "open": 4590,
+      "close": 4460,
+      "bodyPct": 2.8322,
+      "dropPct": -1.33,
+      "volRatio": 2.1679,
+      "turnover": 273844000,
+      "highPrice": 5120,
+      "highGapPct": -11.7187,
+      "risePct": 17.8366,
+      "highDate": "20261030"
+    },
     "2138": {
       "open": 535,
-      "close": 510,
-      "bodyPct": 4.6729,
-      "dropPct": -6.59,
-      "volRatio": 4.3775,
-      "turnover": 134232000,
+      "close": 511,
+      "bodyPct": 4.486,
+      "dropPct": -6.41,
+      "volRatio": 6.37,
+      "turnover": 195713000,
       "highPrice": 587,
       "highGapPct": -6.9847,
       "risePct": 43.8725,
       "highDate": "20261201"
     },
-    "3261": {
-      "open": 418,
-      "close": 407,
-      "bodyPct": 2.6316,
-      "dropPct": -4.68,
-      "volRatio": 7.6101,
-      "turnover": 19129000,
-      "highPrice": 456,
-      "highGapPct": -6.3596,
-      "risePct": 10.6796,
-      "highDate": "20261007"
+    "2492": {
+      "open": 765,
+      "close": 730,
+      "bodyPct": 4.5752,
+      "dropPct": -7.24,
+      "volRatio": 1.6713,
+      "turnover": 2080062000,
+      "highPrice": 845,
+      "highGapPct": -6.8639,
+      "risePct": 38.0719,
+      "highDate": "20261201"
     },
-    "3542": {
-      "open": 1623,
-      "close": 1579,
-      "bodyPct": 2.711,
-      "dropPct": -2.71,
-      "volRatio": 1.5372,
-      "turnover": 48317400,
-      "highPrice": 1878,
-      "highGapPct": -13.5783,
-      "risePct": 34.1429,
-      "highDate": "20261105"
+    "5461": {
+      "open": 2189,
+      "close": 2120,
+      "bodyPct": 3.1521,
+      "dropPct": -3.15,
+      "volRatio": 2.1993,
+      "turnover": 384356000,
+      "highPrice": 2299,
+      "highGapPct": -4.7847,
+      "risePct": 12.6961,
+      "highDate": "20261117"
+    },
+    "6145": {
+      "open": 3800,
+      "close": 3660,
+      "bodyPct": 3.6842,
+      "dropPct": -1.88,
+      "volRatio": 1.8486,
+      "turnover": 718458000,
+      "highPrice": 3745,
+      "highGapPct": -0.4005,
+      "risePct": 58.8884,
+      "highDate": "20261201"
+    },
+    "6432": {
+      "open": 7400,
+      "close": 7110,
+      "bodyPct": 3.9189,
+      "dropPct": -3.13,
+      "volRatio": 1.7389,
+      "turnover": 2976246000,
+      "highPrice": 8240,
+      "highGapPct": -10.9223,
+      "risePct": 17.2119,
+      "highDate": "20261026"
+    },
+    "6696": {
+      "open": 285,
+      "close": 274,
+      "bodyPct": 3.8596,
+      "dropPct": -2.14,
+      "volRatio": 2.0142,
+      "turnover": 13343800,
+      "highPrice": 337,
+      "highGapPct": -16.9139,
+      "risePct": 15.0171,
+      "highDate": "20260911"
     },
     "7358": {
       "open": 1822,
-      "close": 1734,
-      "bodyPct": 4.8299,
-      "dropPct": 1.76,
-      "volRatio": 2.5747,
-      "turnover": 67279200,
+      "close": 1733,
+      "bodyPct": 4.8847,
+      "dropPct": 1.7,
+      "volRatio": 3.4705,
+      "turnover": 90635900,
       "highPrice": 1980,
       "highGapPct": -13.9394,
       "risePct": 14.7161,
       "highDate": "20261019"
+    },
+    "9245": {
+      "open": 2101,
+      "close": 2056,
+      "bodyPct": 2.1418,
+      "dropPct": -2.19,
+      "volRatio": 2.6745,
+      "turnover": 33718400,
+      "highPrice": 2245,
+      "highGapPct": -6.3697,
+      "risePct": 15.4835,
+      "highDate": "20261104"
     }
   }
 }
