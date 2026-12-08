@@ -1,0 +1,21 @@
+{
+  "meta": {
+    "target_date": "20261208",
+    "params": {
+      "version": 1,
+      "volAvgPeriod": 50,
+      "trendLookbackBars": 60,
+      "minVolumeMult": 1.5,
+      "minBodyPct": 0.02,
+      "minBodyRatio": 0.5,
+      "nearHighTol": 0.2,
+      "minRise": 0.1,
+      "splitGuardAbsChange": 0.4
+    },
+    "scanned": 4298,
+    "counts": {
+      "detected": 0
+    }
+  },
+  "data": {}
+}
