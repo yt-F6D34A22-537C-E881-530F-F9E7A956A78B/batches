@@ -1,0 +1,58 @@
+{
+  "meta": {
+    "target_date": "20261210",
+    "params": {
+      "version": 1,
+      "volAvgPeriod": 50,
+      "trendLookbackBars": 60,
+      "minVolumeMult": 1.5,
+      "minBodyPct": 0.02,
+      "minBodyRatio": 0.5,
+      "nearHighTol": 0.2,
+      "minRise": 0.1,
+      "splitGuardAbsChange": 0.4
+    },
+    "scanned": 4298,
+    "counts": {
+      "detected": 3
+    }
+  },
+  "data": {
+    "2332": {
+      "open": 1825,
+      "close": 1776,
+      "bodyPct": 2.6849,
+      "dropPct": -0.5,
+      "volRatio": 1.7836,
+      "turnover": 26462400,
+      "highPrice": 1898,
+      "highGapPct": -5.9536,
+      "risePct": 15.6612,
+      "highDate": "20261008"
+    },
+    "2639": {
+      "open": 2004,
+      "close": 1918,
+      "bodyPct": 4.2914,
+      "dropPct": -0.31,
+      "volRatio": 2.5147,
+      "turnover": 8368234,
+      "highPrice": 1960,
+      "highGapPct": -1.8367,
+      "risePct": 19.5122,
+      "highDate": "20261207"
+    },
+    "4819": {
+      "open": 2098,
+      "close": 1961,
+      "bodyPct": 6.53,
+      "dropPct": -10.9,
+      "volRatio": 1.5389,
+      "turnover": 525548000,
+      "highPrice": 2607,
+      "highGapPct": -15.5735,
+      "risePct": 21.1431,
+      "highDate": "20261016"
+    }
+  }
+}
