@@ -14,33 +14,57 @@
     },
     "scanned": 4298,
     "counts": {
-      "detected": 2
+      "detected": 4
     }
   },
   "data": {
-    "2373": {
-      "open": 397,
-      "close": 380,
-      "bodyPct": 4.2821,
-      "dropPct": -4.04,
-      "volRatio": 2.9824,
-      "turnover": 14706000,
-      "highPrice": 457,
-      "highGapPct": -13.3479,
-      "risePct": 13.6816,
-      "highDate": "20260914"
-    },
     "3193": {
       "open": 1156,
-      "close": 1125,
-      "bodyPct": 2.6817,
-      "dropPct": -9.27,
-      "volRatio": 2.4939,
-      "turnover": 242662500,
+      "close": 1123,
+      "bodyPct": 2.8547,
+      "dropPct": -9.44,
+      "volRatio": 4.9809,
+      "turnover": 483788400,
       "highPrice": 1406,
       "highGapPct": -11.8065,
       "risePct": 11.5873,
       "highDate": "20261117"
+    },
+    "3399": {
+      "open": 4690,
+      "close": 4430,
+      "bodyPct": 5.5437,
+      "dropPct": -13.14,
+      "volRatio": 2.948,
+      "turnover": 2472383000,
+      "highPrice": 6200,
+      "highGapPct": -17.7419,
+      "risePct": 73.913,
+      "highDate": "20261113"
+    },
+    "5255": {
+      "open": 89,
+      "close": 82,
+      "bodyPct": 7.8652,
+      "dropPct": -7.87,
+      "volRatio": 2.5693,
+      "turnover": 325818800,
+      "highPrice": 95,
+      "highGapPct": -6.3158,
+      "risePct": 111.1111,
+      "highDate": "20261211"
+    },
+    "9743": {
+      "open": 1470,
+      "close": 1435,
+      "bodyPct": 2.381,
+      "dropPct": -3.56,
+      "volRatio": 1.5789,
+      "turnover": 429495500,
+      "highPrice": 1529,
+      "highGapPct": -2.6815,
+      "risePct": 12.7581,
+      "highDate": "20261116"
     }
   }
 }
