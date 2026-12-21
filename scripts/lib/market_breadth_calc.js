@@ -19,6 +19,7 @@ function isPrice(v) {
 }
 
 const round2 = (v) => Math.round(v * 100) / 100;
+const round3 = (v) => Math.round(v * 1000) / 1000;
 
 /** 「プライム（内国株式）」等を 3 市場のラベルへ。ETF・REIT・PRO Market 等は null（集計対象外） */
 export function normalizeMarket(segment) {
@@ -71,6 +72,8 @@ export function aggregateBreadth(entries, keyFn) {
  * 全銘柄の寄与度の合計は、その市場の時価総額加重騰落率（aggregateBreadth の wret）と一致する。
  * 比較不能・発行済株式数なしの銘柄は、分子・分母のどちらにも含めない。
  * 戻り値: { 市場: { total_pct, top_up: [[コード, 銘柄名, 寄与度]], top_down: [...] } }
+ * 個々の銘柄の寄与度は小数3桁（上位銘柄でも 0.01%ポイント未満になり得るため、2桁では丸め誤差が相対的に大きい）。
+ * total_pct は加重騰落率（wret）と同じ小数2桁。
  */
 export function calcMarketContributions(entries, names = {}, topN = CONTRIBUTORS_TOP_N) {
   const groups = new Map();
@@ -86,7 +89,7 @@ export function calcMarketContributions(entries, names = {}, topN = CONTRIBUTORS
   for (const [market, g] of groups) {
     if (g.capPrev <= 0) continue;
     const rows = g.items.map((i) => ({ code: i.code, pct: (i.delta / g.capPrev) * 100 }));
-    const toRow = (r) => [r.code, names[r.code] ?? null, round2(r.pct)];
+    const toRow = (r) => [r.code, names[r.code] ?? null, round3(r.pct)];
     out[market] = {
       total_pct: round2(rows.reduce((s, r) => s + r.pct, 0)),
       top_up: rows.filter((r) => r.pct > 0).sort((a, b) => b.pct - a.pct).slice(0, topN).map(toRow),
