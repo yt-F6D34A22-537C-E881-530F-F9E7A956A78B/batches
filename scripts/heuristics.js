@@ -10,6 +10,7 @@ import { execSync } from "child_process";
 // createBackupという別名でインポートしている。
 import { backupFile as createBackup, pruneKeepNewest } from "./lib/backup_utils.js";
 import { mapWithConcurrency } from "./lib/concurrency.js";
+import { isOverwriteRequested, readJsonOrNull, mergeRecords } from "./lib/merge_utils.js";
 import { resampleWeekly, resampleMonthly, sliceDailyUpTo } from "./lib/ohlcv_resample.js";
 
 import * as hc from "./lib/heuristics_conditions.js";
@@ -318,22 +319,65 @@ const FETCH_CONCURRENCY = 8;
  *   期間モードでは fromDate（範囲内最古の対象日）を渡す（詳細は fetchDailyCandles を参照）。
  * @returns {Promise<Map<string, object>>} - code -> 日足OHLCVオブジェクト（取得失敗時は{error}）
  */
-async function fetchAllSymbolsDaily(targetDate, period1AnchorDate = null) {
+async function fetchAllSymbolsDaily(targetDate, period1AnchorDate = null, codes = symbols) {
   const dailyByCode = new Map();
   let doneCount = 0;
 
-  await mapWithConcurrency(symbols, FETCH_CONCURRENCY, async (code) => {
+  await mapWithConcurrency(codes, FETCH_CONCURRENCY, async (code) => {
     const daily = await fetchDailyCandles(code, targetDate, period1AnchorDate);
     dailyByCode.set(code, daily);
     doneCount++;
-    if (doneCount % 200 === 0 || doneCount === symbols.length) {
-      console.log(`日足取得進捗: ${doneCount}/${symbols.length}`);
+    if (doneCount % 200 === 0 || doneCount === codes.length) {
+      console.log(`日足取得進捗: ${doneCount}/${codes.length}`);
     }
   });
 
   return dailyByCode;
 }
 
+
+/* ==========================================================================================
+   2.7 補完対象の絞り込み
+      生成済みの日付は、取得に失敗した銘柄だけを取得し直す。
+========================================================================================== */
+
+function heuristicsPath(date) {
+  return `data/heuristics/${date.slice(0, 6)}/heuristics_${date}.json`;
+}
+
+// "insufficient candles" は本数不足という正常な判定結果のため、再取得しない
+function isMissingHeuristics(entry) {
+  return !entry || (Boolean(entry.error) && entry.error !== "insufficient candles");
+}
+
+/**
+ * @param {Map<string, object>} sample - 対象日の解決に使う代表銘柄の日足
+ * @param {(string|null)[]} targetDates - 対象日（null は最新日）
+ * @returns {string[]} 取得が必要な銘柄コード
+ */
+function selectCodesToFetch(sample, targetDates) {
+  if (isOverwriteRequested()) return symbols;
+
+  const codes = new Set();
+  for (const targetDate of targetDates) {
+    const date = predictResolvedDate(sample, targetDate ?? "99999999");
+    const existing = date && readJsonOrNull(heuristicsPath(date));
+    if (!existing) return symbols; // 未生成の日付があれば全銘柄が必要
+    symbols.filter(code => isMissingHeuristics(existing[code])).forEach(code => codes.add(code));
+  }
+  return [...codes];
+}
+
+async function fetchRequiredDaily(targetDates, fetchEndDate, period1AnchorDate = null) {
+  const sampleCodes = symbols.slice(0, PREDICT_SAMPLE_SIZE);
+  const sample = await fetchAllSymbolsDaily(fetchEndDate, period1AnchorDate, sampleCodes);
+
+  const restCodes = selectCodesToFetch(sample, targetDates).filter(code => !sample.has(code));
+  console.log(`取得対象: ${sample.size + restCodes.length}/${symbols.length} 銘柄`);
+  const rest = await fetchAllSymbolsDaily(fetchEndDate, period1AnchorDate, restCodes);
+
+  return new Map([...sample, ...rest]);
+}
 
 /* ==========================================================================================
    3. 条件実行まとめ
@@ -529,6 +573,7 @@ function computeHeuristicsForDate(dailyByCode, targetDate) {
   const needMonthly = 75;  // MA75, PO, RPO, etc.
 
   for (const code of symbols) {
+    if (!dailyByCode.has(code)) continue; // 成功済みで取得していない銘柄は、既存の値を使う
     const rawDaily = dailyByCode.get(code);
 
     // --- データ不足チェック（fetchAllSymbolsDaily の error を検出） ---
@@ -599,7 +644,16 @@ function computeHeuristicsForDate(dailyByCode, targetDate) {
 
   /* heuristics_YYYYMMDD.json を保存 */
   const outFile = `${heuristicsDir}/heuristics_${latestDateGlobal}.json`;
-  fs.writeFileSync(outFile, JSON.stringify(finalData, null, 2));
+  const existing = readJsonOrNull(outFile);
+  const { merged, changed } = mergeRecords(existing ?? {}, finalData, {
+    isMissing: isMissingHeuristics,
+    overwrite: isOverwriteRequested(),
+  });
+  if (existing && changed === 0) {
+    console.log(`heuristics_${latestDateGlobal}.json: 補完できる項目がないため更新しません。`);
+    return latestDateGlobal;
+  }
+  fs.writeFileSync(outFile, JSON.stringify(merged, null, 2));
 
   /* バックアップ処理（data/backup/heuristics_YYYYMMDD.json.TIMESTAMP） */
   // タイムスタンプ生成・コピー・件数ベースの古いバックアップ削除は
@@ -718,7 +772,7 @@ async function main() {
   if (RUN_MODE === "single") {
     // --- 単一日指定モード ---
     console.log("日足取得中...");
-    const dailyByCode = await fetchAllSymbolsDaily(singleDate);
+    const dailyByCode = await fetchRequiredDaily([singleDate], singleDate);
     computeHeuristicsForDate(dailyByCode, singleDate);
 
   } else if (RUN_MODE === "range") {
@@ -734,7 +788,7 @@ async function main() {
     // DAILY_LOOKBACK_DAYS分の遡及期間を確保できる（toDateだけを基準にすると、
     // fromDate〜toDateの日数分だけfromDate側の遡及期間が不足するため。2026-07 修正）。
     console.log("範囲全体の日足を一括取得中（この処理は1回だけ実行されます）...");
-    const dailyByCode = await fetchAllSymbolsDaily(toDate, fromDate);
+    const dailyByCode = await fetchRequiredDaily(candidates, toDate, fromDate);
 
     // 2026-07 追加: 休場日の候補（例: 年末年始・GW等）は、スライス後の最新日が
     // 直近の実際の営業日へ解決される（＝今回の実行で既に生成済みの日付と同じ）ため、
@@ -767,7 +821,7 @@ async function main() {
 
   } else {
     // --- 通常モード（引数なし、既存動作を維持） ---
-    const dailyByCode = await fetchAllSymbolsDaily(null);
+    const dailyByCode = await fetchRequiredDaily([null], null);
     computeHeuristicsForDate(dailyByCode, null);
   }
 }

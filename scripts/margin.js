@@ -5,6 +5,7 @@ import { JSDOM } from "jsdom";
 import iconv from "iconv-lite";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { formatTimestampJst } from "./lib/jst_time.js";
+import { isOverwriteRequested, readJsonOrNull } from "./lib/merge_utils.js";
 
 // ============================================================
 // Utility
@@ -572,6 +573,28 @@ function buildArchiveRecord(entry, isDailyDisclosed) {
 }
 
 /**
+ * アーカイブの内容から、情報源ごとの取得成否を判定する。
+ * どの情報源も正常なら該当レコードが必ず1件以上あるため、0件は取得失敗とみなす。
+ */
+function detectSourceStatus(issues = {}) {
+  const records = Object.values(issues);
+  return {
+    kubun: records.length > 0,
+    regulation: records.some(r => r["規制"]?.length > 0),
+    jpxIssueBalance: records.some(r => r["情報源"] === "通常公表" && r["JPX信用買残"] != null),
+    jpxDaily: records.some(r => r["情報源"] === "日々公表"),
+  };
+}
+
+/** 前回失敗した情報源が今回は取得でき、かつ前回成功した情報源がすべて今回も取得できているか */
+function recoversFailedSource(previousIssues, currentIssues) {
+  const before = detectSourceStatus(previousIssues);
+  const after = detectSourceStatus(currentIssues);
+  const sources = Object.keys(before);
+  return sources.every(s => after[s] || !before[s]) && sources.some(s => after[s] && !before[s]);
+}
+
+/**
  * @param {object} margin - margin.json と同一内容（全項目）
  * @param {Set<string>} dailyDisclosedCodes - その実行でJPX日々公表(dailyMap)に含まれていた銘柄コード集合
  * @param {object} meta - 基準日情報
@@ -585,14 +608,16 @@ function writeMarginArchive(margin, dailyDisclosedCodes, meta) {
   const dir = `${MARGIN_ARCHIVE_DIR}/${yyyymm}`;
   const filePath = `${dir}/margin_${dateStr}.json`;
 
-  if (fs.existsSync(filePath)) {
-    console.log(`[margin_archive] skip (already exists, immutable): ${filePath}`);
-    return;
-  }
-
   const issues = {};
   for (const [code, entry] of Object.entries(margin)) {
     issues[code] = buildArchiveRecord(entry, dailyDisclosedCodes.has(code));
+  }
+
+  // 当日分がある場合は、前回取得できなかった情報源を今回取得できたときだけ作り直す
+  const existing = readJsonOrNull(filePath);
+  if (existing && !isOverwriteRequested() && !recoversFailedSource(existing.issues, issues)) {
+    console.log(`[margin_archive] skip (nothing to recover): ${filePath}`);
+    return;
   }
 
   const archive = {

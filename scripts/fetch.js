@@ -3,8 +3,8 @@ import fs from "fs";
 import xlsx from "xlsx";
 import path from "path";
 import { getCrumb, YAHOO_REQUEST_HEADERS } from "./lib/yahoo_finance_auth.js";
-import { formatDateJst } from "./lib/jst_time.js";
 import { backupFile, pruneKeepNewest } from "./lib/backup_utils.js";
+import { isOverwriteRequested, readJsonOrNull, mergeRecords } from "./lib/merge_utils.js";
 
 // -----------------------------
 // 0. 取得日数（起動パラメータ由来。未指定時は1＝直近1日分のみ）
@@ -300,16 +300,19 @@ function archivePath(date) {
   return path.join(OHLCV_DIR, date.slice(0, 6), `ohlcv_${date}.json`);
 }
 
+/** 1銘柄分の値が欠けているか（補完の対象にするか） */
+function isMissingOhlcv(row) {
+  return !row || ["o", "h", "l", "c", "v"].some(key => row[key] == null);
+}
+
 // -----------------------------
 // 5. 全銘柄を順次取得し、日付ごとのファイルとして書き出す
 // -----------------------------
-// 書き込み方針：
-//   ・当日分（JST）：fetch.yml は1日に複数回実行されるため、実行のたびに上書きする
-//     （上書き前にバックアップを取る）。
-//   ・当日以外で既にファイルが存在する日付：確定済みの恒久記録として上書きしない
-//     （data/heuristics/heuristics_YYYYMMDD.json と同じ「一度書いたら不変」の方針）。
-//   ・当日以外でまだファイルが存在しない日付：FETCH_DAYS>1 で遡って取得した場合の
-//     遡及生成（バックフィル）として新規に書き込む。
+// 書き込み方針（当日・過去日を問わず、今回の取得範囲に含まれる日付すべてに適用する）：
+//   ・ファイルが無い日付：新規に書き込む。
+//   ・ファイルがある日付：欠けている銘柄・null を含む銘柄だけを補完する。
+//     成功済みの値は残す（OVERWRITE_EXISTING=true の場合は取得し直した値で置き換える）。
+//   ・内容が変わる場合のみ、バックアップを取ってから書き込む。
 async function main() {
   let finalDataByCode;
 
@@ -326,8 +329,6 @@ async function main() {
   }
 
   const byDate = transposeByDate(finalDataByCode);
-  const today = formatDateJst();
-
   const dates = Object.keys(byDate).sort();
   if (dates.length === 0) {
     console.log("WARNING: 有効なOHLCVデータを1件も取得できませんでした。書き込みをスキップします。");
@@ -338,15 +339,19 @@ async function main() {
     const filePath = archivePath(date);
     fs.mkdirSync(path.dirname(filePath), { recursive: true });
 
-    const alreadyExists = fs.existsSync(filePath);
-    if (alreadyExists && date !== today) {
-      console.log(`skip (archived, immutable): ${filePath}`);
+    const existing = readJsonOrNull(filePath);
+    const { merged, changed } = mergeRecords(existing ?? {}, byDate[date], {
+      isMissing: isMissingOhlcv,
+      overwrite: isOverwriteRequested(),
+    });
+    if (existing && changed === 0) {
+      console.log(`skip (nothing to fill): ${filePath}`);
       continue;
     }
-    if (alreadyExists) backupFile(filePath, BACKUP_DIR);
+    if (existing) backupFile(filePath, BACKUP_DIR);
 
-    fs.writeFileSync(filePath, JSON.stringify(byDate[date], null, 2));
-    console.log(`saved: ${filePath}${alreadyExists ? " (overwritten: today)" : " (new)"}`);
+    fs.writeFileSync(filePath, JSON.stringify(merged, null, 2));
+    console.log(`saved: ${filePath}${existing ? ` (updated: ${changed} symbols)` : " (new)"}`);
   }
 
   pruneKeepNewest(BACKUP_DIR, f => f.startsWith("ohlcv_"), BACKUP_KEEP);

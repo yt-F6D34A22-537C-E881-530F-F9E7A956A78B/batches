@@ -3,6 +3,7 @@ import fs from "fs";
 import xlsx from "xlsx";
 import { getCrumb, YAHOO_REQUEST_HEADERS } from "./lib/yahoo_finance_auth.js";
 import { backupFile, pruneKeepNewest } from "./lib/backup_utils.js";
+import { readJsonOrNull } from "./lib/merge_utils.js";
 
 // バックアップ関連定数（2026-0X追加。理由は main() 内コメントを参照）
 const MARKET_CAP_BACKUP_DIR = "data/backup";
@@ -138,15 +139,23 @@ async function main() {
   //    長引きやすい）。このリスクを踏まえ、fetch.js と同様に上書き前
   //    バックアップ＋世代管理（直近8件保持）を追加した。
   // -----------------------------
+  // 取得できなかった銘柄は前回の値を引き継ぐ（取得できた銘柄は常に最新値にする）。
+  // data_j.xlsx から外れた銘柄は引き継がない。
+  const previous = readJsonOrNull("data/market_cap.json") ?? {};
+  const carriedOver = Object.fromEntries(
+    symbols.filter(code => previous[code] && !marketCap[code]).map(code => [code, previous[code]])
+  );
+  const output = { ...carriedOver, ...marketCap };
+
   if (fs.existsSync("data/market_cap.json")) {
     backupFile("data/market_cap.json", MARKET_CAP_BACKUP_DIR);
   }
 
-  fs.writeFileSync("data/market_cap.json", JSON.stringify(marketCap));
+  fs.writeFileSync("data/market_cap.json", JSON.stringify(output));
 
   pruneKeepNewest(MARKET_CAP_BACKUP_DIR, f => f.startsWith("market_cap.json."), MARKET_CAP_BACKUP_KEEP);
 
-  console.log(`取得完了: ${Object.keys(marketCap).length}/${symbols.length} 銘柄 → data/market_cap.json`);
+  console.log(`取得完了: ${Object.keys(marketCap).length}/${symbols.length} 銘柄（前回値の引き継ぎ: ${Object.keys(carriedOver).length}） → data/market_cap.json`);
 }
 
 main();
