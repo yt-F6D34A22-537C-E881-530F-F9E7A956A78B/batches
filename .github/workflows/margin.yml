@@ -27,6 +27,12 @@ on:
     - cron: "7 10 * * *"   # JST 19:07（公表完了後・1回目）
     - cron: "7 13 * * *"   # JST 22:07（1回目失敗時の再試行・同日中）
   workflow_dispatch:
+    inputs:
+      overwrite:
+        description: "true にすると、成功済みの値も取得し直して置き換える"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -59,6 +65,8 @@ jobs:
         run: mkdir -p data
 
       - name: Run margin.js
+        env:
+          OVERWRITE_EXISTING: ${{ inputs.overwrite || false }}
         run: node scripts/margin.js
 
       - name: Commit and push changes

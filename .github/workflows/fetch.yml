@@ -21,6 +21,11 @@ on:
         required: false
         default: '1'
         type: string
+      overwrite:
+        description: "true にすると、成功済みの値も取得し直して置き換える"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -39,6 +44,7 @@ jobs:
       # （詳細は scripts/fetch.js 冒頭コメントを参照）。
       MAX_FETCH_DAYS: '3650'
       FETCH_DAYS: ${{ inputs.days || '1' }}
+      OVERWRITE_EXISTING: ${{ inputs.overwrite || false }}
 
     steps:
       - name: Checkout repository

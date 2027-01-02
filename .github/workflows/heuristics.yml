@@ -20,6 +20,11 @@ on:
         description: "期間指定・終了日（YYYYMMDD）。from_date と必ずペアで指定。"
         required: false
         default: ""
+      overwrite:
+        description: "true にすると、成功済みの値も取得し直して置き換える"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -59,6 +64,8 @@ jobs:
           git config --global user.email "github-actions@github.com"
 
       - name: Run heuristics script
+        env:
+          OVERWRITE_EXISTING: ${{ inputs.overwrite || false }}
         run: |
           # 実行引数を組み立てる
           ARGS=""
